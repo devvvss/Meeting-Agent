@@ -1,0 +1,12 @@
+Alice: Alright let's start the sprint review. Bob can you go first?
+Bob: Sure. I finished the user auth module, JWT tokens are working. But I ran into an issue with token expiry on mobile, needs a fix.
+Alice: Okay let's make that a priority. Can you fix it by Friday?
+Bob: Yeah I can do that.
+Alice: Carol, what about the dashboard?
+Carol: Dashboard is 80% done. The charts are rendering but the filters aren't connected yet. I'll need help from Bob on the API endpoints.
+Alice: Bob can you unblock Carol after the token fix?
+Bob: Sure, Wednesday latest.
+Alice: We've decided to push the launch to next Monday instead of this Friday. Everyone okay with that?
+Bob: Works for me.
+Carol: Same.
+Alice: Good. Open question — do we need a loading state for the dashboard or can we ship without it? Let's discuss async on Slack.
