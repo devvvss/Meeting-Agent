@@ -7,7 +7,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from dotenv import load_dotenv
 from datetime import datetime
 from collections import Counter
-import re, os
+import re, os, time
 
 load_dotenv()
 
@@ -30,6 +30,26 @@ def get_speaker_stats(transcript):
             speaker_words[speaker] += len(line.split())
     return dict(speaker_words)
 
+def parse_action_items(actions_text):
+    items = []
+    lines = actions_text.strip().split("\n")
+    current = {}
+    for line in lines:
+        line = line.strip()
+        if re.match(r"^\d+\.", line):
+            if current:
+                items.append(current)
+            current = {"task": "", "owner": "Unassigned", "deadline": "Not specified"}
+        elif line.startswith("Task:"):
+            current["task"] = line.replace("Task:", "").strip()
+        elif line.startswith("Owner:"):
+            current["owner"] = line.replace("Owner:", "").strip()
+        elif line.startswith("Deadline:"):
+            current["deadline"] = line.replace("Deadline:", "").strip()
+    if current:
+        items.append(current)
+    return items
+
 @app.get("/")
 def root():
     return {"status": "MeetingIQ API running"}
@@ -41,10 +61,16 @@ async def analyse(file: UploadFile = File(...), meeting_name: str = Form("")):
         meeting_name = f"meeting_{datetime.now().strftime('%Y%m%d_%H%M')}"
 
     summary = summarize(transcript)
+    time.sleep(3)
     actions = extract_actions(transcript)
+    time.sleep(3)
     decisions = extract_decisions(transcript)
+    time.sleep(3)
     questions = extract_questions(transcript)
+
     speaker_words = get_speaker_stats(transcript)
+    parsed_actions = parse_action_items(actions)
+    total_words = sum(speaker_words.values())
 
     save_meeting(meeting_name, summary, actions, decisions, questions)
 
@@ -60,6 +86,14 @@ async def analyse(file: UploadFile = File(...), meeting_name: str = Form("")):
         "decisions": decisions,
         "questions": questions,
         "speaker_words": speaker_words,
+        "speaker_lines": speaker_words,
+        "action_items": parsed_actions,
+        "stats": {
+            "total_words": total_words,
+            "total_speakers": len(speaker_words),
+            "total_actions": len(parsed_actions),
+            "participants": len(speaker_words),
+        },
         "report": report
     }
 
@@ -111,6 +145,7 @@ async def email(meeting_name: str = Form(...), summary: str = Form(...),
         ("system", """You are a professional business writer.
 Write a concise friendly follow-up email for a meeting.
 Include: brief summary, action items with owners, decisions made, open questions.
+Start with a subject line like: Subject: <subject>
 Keep it professional but warm."""),
         ("human", f"Meeting: {meeting_name}\nParticipants: {participants}\nSummary: {summary}\nActions: {actions}\nDecisions: {decisions}\nOpen Questions: {questions}")
     ])

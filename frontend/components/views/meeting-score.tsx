@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 import { Loader2, Sparkles } from "lucide-react"
 import { useMeeting } from "@/lib/meeting-context"
 
-const API = "http://localhost:8000"
+const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
 
 function scoreColor(score: number) {
   if (score >= 85) return "text-grad-teal"
@@ -15,16 +15,10 @@ function scoreColor(score: number) {
   return "text-grad-pink"
 }
 
-function barGradient(score: number) {
-  if (score >= 85) return "from-grad-teal to-grad-purple"
-  if (score >= 70) return "from-grad-orange to-grad-pink"
-  return "from-grad-pink to-grad-purple"
-}
-
 export function MeetingScore() {
   const { meetingData } = useMeeting()
   const [loading, setLoading] = useState(false)
-  const [result, setResult] = useState<{ score: number; breakdown: string } | null>(null)
+  const [result, setResult] = useState<{ score: number; result: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   async function fetchScore() {
@@ -32,20 +26,21 @@ export function MeetingScore() {
     setLoading(true)
     setError(null)
     try {
-      const res = await fetch(`${API}/api/score`, {
+      const form = new FormData()
+      form.append("transcript", meetingData.transcript)
+      form.append("summary", meetingData.summary)
+      form.append("actions", meetingData.actions)
+      form.append("decisions", meetingData.decisions)
+      form.append("speaker_words", JSON.stringify(meetingData.speaker_words))
+
+      const res = await fetch(`${API}/score`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          transcript: meetingData.transcript,
-          actions: meetingData.actions,
-          decisions: meetingData.decisions,
-          speaker_words: meetingData.speaker_words,
-        }),
+        body: form,
       })
       const data = await res.json()
       setResult(data)
     } catch {
-      setError("Couldn't reach the backend. Is it running on port 8000?")
+      setError("Couldn't reach the backend.")
     } finally {
       setLoading(false)
     }
@@ -116,7 +111,7 @@ export function MeetingScore() {
           <Card className="border-border bg-card lg:col-span-2">
             <CardContent className="pt-6">
               <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-muted-foreground">
-                {result.breakdown}
+                {result.result}
               </pre>
             </CardContent>
           </Card>

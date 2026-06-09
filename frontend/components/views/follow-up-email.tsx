@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils"
 import { Check, Copy, Loader2, Sparkles } from "lucide-react"
 import { useMeeting } from "@/lib/meeting-context"
 
-const API = "http://localhost:8000"
+const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
 
 function initials(name: string) {
   return name.split(" ").map((p) => p[0]).join("")
@@ -36,20 +36,19 @@ export function FollowUpEmail() {
     setLoading(true)
     setError(null)
     try {
-      const res = await fetch(`${API}/api/email`, {
+      const form = new FormData()
+      form.append("meeting_name", meetingData.meeting_name)
+      form.append("summary", meetingData.summary)
+      form.append("actions", meetingData.actions)
+      form.append("decisions", meetingData.decisions)
+      form.append("questions", meetingData.questions)
+      form.append("participants", Array.from(selected).join(", "))
+
+      const res = await fetch(`${API}/email`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          meeting_name: meetingData.meeting_name,
-          summary: meetingData.summary,
-          actions: meetingData.actions,
-          decisions: meetingData.decisions,
-          questions: meetingData.questions,
-          participants: Array.from(selected),
-        }),
+        body: form,
       })
       const data = await res.json()
-      // parse subject if present in text
       const lines = data.email.split("\n")
       const subjectLine = lines.find((l: string) => l.toLowerCase().startsWith("subject:"))
       const subject = subjectLine ? subjectLine.replace(/^subject:\s*/i, "") : `Recap — ${meetingData.meeting_name}`

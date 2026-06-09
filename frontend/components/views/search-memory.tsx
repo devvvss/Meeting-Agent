@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Search, Loader2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
-const API = "http://localhost:8000"
+const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
 
 type SearchResult = { meeting: string; snippet: string; tag?: string }
 
@@ -28,13 +28,14 @@ export function SearchMemory() {
     setLoading(true)
     setError(null)
     try {
-      const res = await fetch(`${API}/api/search`, {
+      const form = new FormData()
+      form.append("query", query)
+
+      const res = await fetch(`${API}/search`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query }),
+        body: form,
       })
       const data = await res.json()
-      // backend returns a string; wrap it nicely
       setResults([{ meeting: "Memory search", snippet: data.results, tag: "Discussion" }])
     } catch {
       setError("Couldn't reach the backend.")

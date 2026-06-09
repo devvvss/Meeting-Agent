@@ -9,7 +9,7 @@ import { useMeeting } from "@/lib/meeting-context"
 
 type ChatMessage = { id: string; role: "user" | "assistant"; text: string }
 
-const API = "http://localhost:8000"
+const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
 
 const suggestions = [
   "Summarize the key decisions",
@@ -46,21 +46,21 @@ export function Chat() {
     setLoading(true)
 
     try {
-      const res = await fetch(`${API}/api/chat`, {
+      const form = new FormData()
+      form.append("question", trimmed)
+      form.append("transcript", meetingData.transcript)
+      form.append("summary", meetingData.summary)
+      form.append("actions", meetingData.actions)
+      form.append("decisions", meetingData.decisions)
+
+      const res = await fetch(`${API}/chat`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          transcript: meetingData.transcript,
-          question: trimmed,
-          summary: meetingData.summary,
-          actions: meetingData.actions,
-          decisions: meetingData.decisions,
-        }),
+        body: form,
       })
       const data = await res.json()
       setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "assistant", text: data.answer }])
     } catch {
-      setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "assistant", text: "Sorry, I couldn't reach the backend. Is it running on port 8000?" }])
+      setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "assistant", text: "Sorry, I couldn't reach the backend." }])
     } finally {
       setLoading(false)
     }

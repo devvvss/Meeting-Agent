@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils"
 import { useMeeting } from "@/lib/meeting-context"
 import { toast } from "sonner"
 
-const API = "http://localhost:8000"
+const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
 
 export function ProcessMeeting() {
   const { setMeetingData, meetingData } = useMeeting()
@@ -40,7 +40,7 @@ export function ProcessMeeting() {
       formData.append("file", file)
       formData.append("meeting_name", meetingName || file.name.replace(/\.[^.]+$/, ""))
 
-      const res = await fetch(`${API}/api/process`, {
+      const res = await fetch(`${API}/analyse`, {
         method: "POST",
         body: formData,
       })
